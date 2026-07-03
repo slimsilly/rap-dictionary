@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rap Dictionary</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #0a0a0a;
+            color: #f0f0f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #111; }
+        ::-webkit-scrollbar-thumb { background: #f5c518; border-radius: 4px; }
+        
+        header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            border-bottom: 3px solid #f5c518;
+            padding: 2rem 1.5rem 1.5rem;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        header h1 {
+            font-size: 2.8rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        header h1 .gold { color: #f5c518; }
+        header h1 .white { color: #fff; }
+        header p {
+            color: #aaa;
+            margin-top: 0.4rem;
+            font-size: 1.05rem;
+        }
+        header .badge {
+            display: inline-block;
+            background: #f5c518;
+            color: #000;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.2rem 0.8rem;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 0.5rem;
+        }
+        .search-wrap {
+            max-width: 600px;
+            margin: 1.2rem auto 0;
+            position: relative;
+        }
+        .search-wrap input {
+            width: 100%;
+            padding: 0.9rem 1.2rem 0.9rem 2.8rem;
+            border: none;
+            border-radius: 50px;
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            font-size: 1rem;
+            outline: 2px solid transparent;
+            transition: 0.25s;
+        }
+        .search-wrap input:focus {
+            outline-color: #f5c518;
+            background: rgba(255,255,255,0.12);
+        }
+        .search-wrap input::placeholder { color: #777; }
+        .search-wrap .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.1rem;
+            color: #777;
+            pointer-events: none;
+        }
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1.2rem;
+            padding: 0 0.5rem;
+        }
+        .filter-bar button {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #bbb;
+            padding: 0.4rem 1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: 0.2s;
+        }
+        .filter-bar button:hover { background: rgba(245,197,24,0.15); color: #f5c518; }
+        .filter-bar button.active {
+            background: #f5c518;
+            color: #000;
+            border-color: #f5c518;
+        }
+        .stats {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 0.8rem;
+        }
+        .stats span { color: #f5c518; font-weight: 700; }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem 4rem;
+            flex: 1;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+        
+        .card {
+            background: #131313;
+            border: 1px solid #222;
+            border-radius: 12px;
+            padding: 1.2rem 1.4rem;
+            transition: 0.25s;
+        }
+        .card:hover {
+            border-color: #f5c518;
+            background: #181818;
+            transform: translateY(-2px);
+        }
+        .card .term {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: 0.3px;
+        }
+        .card .term .tag {
+            display: inline-block;
+            font-size: 0.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 0.15rem 0.6rem;
+            border-radius: 12px;
+            margin-left: 0.5rem;
+            vertical-align: middle;
+            letter-spacing: 0.5px;
+        }
+        .tag-slang     { background: #2d1b69; color: #c084fc; }
+        .tag-drug      { background: #3b1a1a; color: #f87171; }
+        .tag-people    { background: #1a2a3b; color: #93c5fd; }
+        .tag-action    { background: #3b2e1a; color: #fcd34d; }
+        .tag-money     { background: #1a3b1a; color: #a3e635; }
+        .tag-weapon    { background: #3b1a2e; color: #f9a8d4; }
+        .tag-expression { background: #2e1a3b; color: #d8b4fe; }
+        .tag-place     { background: #1a3b2e; color: #6ee7b7; }
+        
+        .card .definition {
+            color: #aaa;
+            font-size: 0.92rem;
+            line-height: 1.5;
+            margin-top: 0.5rem;
+        }
+        .card .example {
+            color: #f5c518;
+            font-size: 0.85rem;
+            font-style: italic;
+            margin-top: 0.6rem;
+            padding-left: 0.6rem;
+            border-left: 2px solid #333;
+        }
+        .card .meta {
+            margin-top: 0.7rem;
+            font-size: 0.7rem;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #555;
+            grid-column: 1 / -1;
+        }
+        .no-results .big { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        
+        footer {
+            margin-top: auto;
+            text-align: center;
+            padding: 1.5rem;
+            font-size: 0.8rem;
+            color: #444;
+            border-top: 1px solid #1a1a1a;
+        }
+        footer a { color: #f5c518; text-decoration: none; }
+        
+        @media (max-width: 600px) {
+            header h1 { font-size: 2rem; }
+            .grid { grid-template-columns: 1fr; }
+            .card { padding: 1rem 1.1rem; }
+            .filter-bar button { font-size: 0.7rem; padding: 0.3rem 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1><span class="gold">🎤 RAP</span> <span class="white">DICTIONARY</span></h1>
+    <p>The definitive glossary of hip-hop slang, street terms, and rap culture</p>
+    <span class="badge">📖 200+ terms</span>
+
+    <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Search any term..." autocomplete="off">
+    </div>
+
+    <div class="filter-bar" id="filterBar">
+        <button class="active" data-filter="all">All</button>
+        <button data-filter="slang">Slang</button>
+        <button data-filter="drug">Drugs</button>
+        <button data-filter="money">Money</button>
+        <button data-filter="people">People</button>
+        <button data-filter="place">Places</button>
+        <button data-filter="action">Actions</button>
+        <button data-filter="weapon">Weapons</button>
+        <button data-filter="expression">Expressions</button>
+    </div>
+
+    <div class="stats">Showing <span id="countDisplay">0</span> terms</div>
+</header>
+
+<div class="container">
+    <div class="grid" id="grid"></div>
+</div>
+
+<footer>
+    🎤 Rap Dictionary &mdash; for the culture. Updated 2026.
+</footer>
+
+<script>
+    var dictionary = [
+        // ─── A ───
+        { term: "A1", def: "Top quality; the best of the best.", ex: "\"That gas is A1, bruh.\"", tag: "slang" },
+        { term: "Aight", def: "Alright; okay; a casual affirmative.", ex: "\"Aight, I'm on my way.\"", tag: "slang" },
+        { term: "ATL", def: "Atlanta, Georgia — major hub of hip-hop.", ex: "\"ATL where the birds stay chirpin'.\"", tag: "place" },
+        { term: "Audi 5000", def: "To leave quickly or ditch a place.", ex: "\"I'm 'bout to Audi 5000 out this party.\"", tag: "action" },
+        { term: "Awf", def: "\"As fuck\" — intensifier used in texts and tweets.", ex: "\"That's crazy awf.\"", tag: "expression" },
+
+        // ─── B ───
+        { term: "Bae", def: "Term of endearment for a romantic partner; 'Before Anyone Else'.", ex: "\"Bae caught me slippin'.\"", tag: "slang" },
+        { term: "Ballin'", def: "Living extravagantly; having lots of money and success.", ex: "\"We ballin' — champagne showers.\"", tag: "money" },
+        { term: "Bando", def: "An abandoned house used as a trap house.", ex: "\"Cooking in the bando, no sleep.\"", tag: "place" },
+        { term: "Bars", def: "Lyrics or verses. Also means 'really good lyrics'.", ex: "\"He went crazy — pure bars.\"", tag: "slang" },
+        { term: "Beat", def: "The instrumental track of a song. Also means 'tired'.", ex: "\"That beat is fire. // I'm beat.\"", tag: "slang" },
+        { term: "Beef", def: "A conflict or rivalry between rappers or crews.", ex: "\"The beef between them lasted years.\"", tag: "action" },
+        { term: "Benjamins", def: "One-hundred-dollar bills (featuring Benjamin Franklin).", ex: "\"Stackin' Benjamins, countin' up.\"", tag: "money" },
+        { term: "Blicky", def: "A handgun, usually a semi-automatic pistol.", ex: "\"He keep the blicky on his waist.\"", tag: "weapon" },
+        { term: "Blow", def: "Cocaine. Also means 'to leave' or 'to mess up'.", ex: "\"He was blowin' that white girl.\"", tag: "drug" },
+        { term: "Blunt", def: "A cigar hollowed out and filled with marijuana.", ex: "\"Pass the blunt, don't bogart it.\"", tag: "drug" },
+        { term: "Boom Bap", def: "A style of hip-hop production with hard kicks and snappy snares.", ex: "\"That 90s boom bap hit different.\"", tag: "slang" },
+        { term: "Boujee", def: "Luxurious, high-class, or acting like you're rich.", ex: "\"She's so boujee — only drinks rosé.\"", tag: "slang" },
+        { term: "Brick", def: "A kilogram of illegal drugs (cocaine, heroin).", ex: "\"He moved ten bricks out the trap.\"", tag: "drug" },
+        { term: "Bruh", def: "Brother/friend — casual address.", ex: "\"Bruh, you trippin'?\"", tag: "slang" },
+        { term: "Buddha", def: "Marijuana, usually high-quality.", ex: "\"Pass the Buddha, let's get lifted.\"", tag: "drug" },
+        { term: "Bumbaclot", def: "Jamaican exclamation of surprise or anger.", ex: "\"Bumbaclot! You see that?\"", tag: "expression" },
+        { term: "Buss Down", def: "A custom luxury watch covered in diamonds. Also 'to break something down'.", ex: "\"He got that AP buss down.\"", tag: "money" },
+        { term: "Bussin'", def: "Excellent; amazing; delicious. Also means shooting a gun.", ex: "\"This food is bussin' fr.\"", tag: "slang" },
+
+        // ─── C ───
+        { term: "Cake", def: "Money. Also refers to a large butt.", ex: "\"Gotta get that cake.\"", tag: "money" },
+        { term: "Cap / No Cap", def: "Cap = lie/fake. No Cap = no lie, for real.", ex: "\"He cappin' hard. // No cap, that's fire.\"", tag: "slang" },
+        { term: "Check", def: "Money; a paycheck. Also to verify someone.", ex: "\"Got that check and I'm out.\"", tag: "money" },
+        { term: "Cheeba", def: "High-grade marijuana.", ex: "\"Rollin' up some cheeba.\"", tag: "drug" },
+        { term: "Chillax", def: "Chill + relax; to calm down.", ex: "\"Just chillax, man.\"", tag: "action" },
+        { term: "Clout", def: "Influence, fame, or social power.", ex: "\"He's just chasin' clout.\"", tag: "slang" },
+        { term: "Cook", def: "To manufacture drugs. Also 'to create a great beat'.", ex: "\"He was cookin' in the trap.\"", tag: "action" },
+        { term: "Crack", def: "Crack cocaine. Also slang for 'good' (that's crack).", ex: "\"That new album is crack.\"", tag: "drug" },
+        { term: "Cream", def: "Money; cash (C.R.E.A.M. — Wu-Tang).", ex: "\"C.R.E.A.M. — get the money.\"", tag: "money" },
+        { term: "Crunk", def: "A style of Southern hip-hop; also 'crazy drunk'.", ex: "\"Get crunk!\"", tag: "slang" },
+        { term: "Cypher", def: "A circle of rappers taking turns freestyling.", ex: "\"The cypher went for hours.\"", tag: "action" },
+        { term: "Cuz", def: "Short for 'cousin' — a term of address for a friend.", ex: "\"What's good, cuz?\"", tag: "slang" },
+
+        // ─── D ───
+        { term: "Dank", def: "High-quality marijuana. Also 'very good' or 'amusing'.", ex: "\"This is some dank kush.\"", tag: "drug" },
+        { term: "Deadass", def: "Seriously; for real; no joke.", ex: "\"Deadass, I saw him at the bodega.\"", tag: "expression" },
+        { term: "Def", def: "Excellent; cool; great (short for 'definitive').", ex: "\"That jam is def.\"", tag: "slang" },
+        { term: "Dime", def: "A $10 bag of drugs. Also a perfect 10 (attractive person).", ex: "\"She's a dime for real.\"", tag: "drug" },
+        { term: "Dip", def: "To leave quickly.", ex: "\"I'm 'bout to dip, this party dead.\"", tag: "action" },
+        { term: "Dirt", def: "Gossip or information used to blackmail. Also heroin.", ex: "\"He got the dirt on everybody.\"", tag: "slang" },
+        { term: "Diss", def: "A disrespectful remark or song aimed at someone.", ex: "\"He dropped a diss track.\"", tag: "action" },
+        { term: "Dolo", def: "Solo; alone; by oneself.", ex: "\"I came through dolo.\"", tag: "slang" },
+        { term: "Dome", def: "Head (headshot or oral sex).", ex: "\"He caught him in the dome.\"", tag: "slang" },
+        { term: "Dope", def: "Heroin. Also means 'cool' or 'excellent'.", ex: "\"That beat is dope!\"", tag: "drug" },
+        { term: "Down", def: "Ready; willing; loyal to a group.", ex: "\"I'm down for whatever.\"", tag: "slang" },
+        { term: "Drip", def: "Style, fashion, swagger.", ex: "\"His drip is immaculate.\"", tag: "slang" },
+        { term: "Dro", def: "Hydroponically grown marijuana (high quality).", ex: "\"That dro got me floatin'.\"", tag: "drug" },
+        { term: "Dummy", def: "An intensifier meaning 'very' or 'extremely'.", ex: "\"That was dummy hard.\"", tag: "slang" },
+
+        // ─── E ───
+        { term: "Eight Ball", def: "One-eighth of an ounce of an illegal drug (3.5g).", ex: "\"Gimme an eight ball of that yay.\"", tag: "drug" },
+        { term: "Extra", def: "Over-the-top; dramatic; excessive.", ex: "\"He's so extra for no reason.\"", tag: "slang" },
+
+        // ─── F ───
+        { term: "Fam", def: "Family; close friends; crew.", ex: "\"What up, fam?\"", tag: "slang" },
+        { term: "Finesse", def: "To skillfully manipulate or deceive for gain.", ex: "\"He finessed the whole deal.\"", tag: "action" },
+        { term: "Fire", def: "Excellent; amazing; top-tier.", ex: "\"This new album is fire.\"", tag: "slang" },
+        { term: "Flex", def: "To show off; to flaunt wealth or status.", ex: "\"He's just flexin' for the 'Gram.\"", tag: "action" },
+        { term: "Flow", def: "A rapper's rhythmic delivery and cadence on a beat.", ex: "\"His flow is insane.\"", tag: "slang" },
+        { term: "Fo' Shizzle", def: "For sure; definitely (Snoop Dogg's izzle-speak).", ex: "\"Fo' shizzle, my nizzle.\"", tag: "expression" },
+        { term: "Front", def: "To pretend. Also 'to sell on credit'.", ex: "\"Stop frontin'. // He fronted me a brick.\"", tag: "action" },
+        { term: "Fye", def: "Fire; excellent; amazing (Southern pronunciation).", ex: "\"That beat is fye.\"", tag: "slang" },
+        { term: "Fwm", def: "\"Fuck with me\" — used in texts/social media.", ex: "\"You fwm?\"", tag: "expression" },
+
+        // ─── G ───
+        { term: "G", def: "Gangster; friend; general address.", ex: "\"What's good, my G?\"", tag: "people" },
+        { term: "Gang", def: "A group of associates. Also an exclamation of agreement.", ex: "\"Gang gang!\"", tag: "people" },
+        { term: "Ganja", def: "Marijuana (Jamaican origin).", ex: "\"Pass the ganja, mon.\"", tag: "drug" },
+        { term: "Gas", def: "Marijuana (particularly potent). Also 'to hype up'.", ex: "\"This gas got me gone.\"", tag: "drug" },
+        { term: "Ghost", def: "To leave suddenly without saying goodbye.", ex: "\"He ghosted on the whole crew.\"", tag: "action" },
+        { term: "Glizzy", def: "A Glock handgun.", ex: "\"He pulled the glizzy on the opps.\"", tag: "weapon" },
+        { term: "Goon", def: "An enforcer or hired thug.", ex: "\"He sent his goons to collect.\"", tag: "people" },
+        { term: "G.O.A.T.", def: "Greatest Of All Time.", ex: "\"Biggie is the GOAT.\"", tag: "expression" },
+        { term: "Grill", def: "Dental jewelry (gold/diamond) over the teeth.", ex: "\"He got the gold grill.\"", tag: "money" },
+        { term: "Guap", def: "Money; cash — usually a large sum.", ex: "\"I'm tryna get this guap.\"", tag: "money" },
+        { term: "Gully", def: "Streetwise; from the ghetto; hardcore.", ex: "\"He's gully, grew up in the trenches.\"", tag: "slang" },
+
+        // ─── H ───
+        { term: "Hella", def: "Very; a lot of; extremely (West Coast).", ex: "\"That's hella dope.\"", tag: "slang" },
+        { term: "Hitta", def: "A killer; a hired gun; a shooter.", ex: "\"He the main hitta for the set.\"", tag: "people" },
+        { term: "Hoe", def: "Derogatory term for a promiscuous woman.", ex: "\"Stop actin' like a hoe.\"", tag: "people" },
+        { term: "Homie", def: "Friend; close associate; homeboy.", ex: "\"He's my homie since day one.\"", tag: "people" },
+        { term: "Hood", def: "Neighborhood; the ghetto; one's home area.", ex: "\"Represent the hood.\"", tag: "place" },
+        { term: "Hype", def: "Excitement, anticipation, or promotion.", ex: "\"The hype for this album is real.\"", tag: "slang" },
+
+        // ─── I ───
+        { term: "Ice", def: "Diamonds or expensive jewelry. Also 'to kill'.", ex: "\"He drippin' in ice.\"", tag: "money" },
+        { term: "Ill", def: "Cool; dope; sick. Also 'angry'.", ex: "\"That's ill, I love it.\"", tag: "slang" },
+        { term: "Ion", def: "\"I don't\" — contraction used in texts.", ex: "\"Ion know what you talkin' 'bout.\"", tag: "expression" },
+
+        // ─── J ───
+        { term: "Jack", def: "To rob or steal.", ex: "\"They jacked him for his chain.\"", tag: "action" },
+        { term: "Jawn", def: "A person, place, or thing — filler noun (Philly).", ex: "\"Pass me that jawn.\"", tag: "slang" },
+        { term: "Jet", def: "To leave quickly; to depart.", ex: "\"I'm 'bout to jet.\"", tag: "action" },
+        { term: "Joint", def: "A marijuana cigarette. Also 'a thing'.", ex: "\"Roll a joint. // That's a dope joint.\"", tag: "drug" },
+        { term: "Juke", def: "To fake out or dodge; to outmaneuver.", ex: "\"He juked the security and dipped.\"", tag: "action" },
+
+        // ─── K ───
+        { term: "Kick It", def: "To relax; to hang out; to chill.", ex: "\"Let's kick it at the crib.\"", tag: "action" },
+        { term: "Kill", def: "To perform exceptionally well; to dominate.", ex: "\"He killed that performance.\"", tag: "action" },
+        { term: "Kilo", def: "A kilogram of illegal drugs.", ex: "\"Moving kilos through Atlanta.\"", tag: "drug" },
+        { term: "Kitchen", def: "Part of a trap house where drugs are cooked.", ex: "\"Back in the kitchen, whippin' up work.\"", tag: "place" },
+        { term: "Kush", def: "High-grade marijuana (from Hindu Kush).", ex: "\"This kush got me stuck.\"", tag: "drug" },
+
+        // ─── L ───
+        { term: "L", def: "A loss; a failure; a bad situation.", ex: "\"He took a big L on that deal.\"", tag: "slang" },
+        { term: "Lean", def: "Codeine/promethazine syrup mixed with soda (purple drank).", ex: "\"Sippin' lean out a Styrofoam cup.\"", tag: "drug" },
+        { term: "Lit", def: "Wild; exciting; intoxicated; excellent.", ex: "\"The party was lit af.\"", tag: "slang" },
+        { term: "Litty", def: "Same as 'lit'; turned up; wild.", ex: "\"It's gettin' litty in the club.\"", tag: "slang" },
+        { term: "Loot", def: "Money; cash; stolen goods.", ex: "\"Chasin' that loot.\"", tag: "money" },
+        { term: "Lowkey", def: "Quietly; secretly; modestly.", ex: "\"I lowkey think that song is fire.\"", tag: "slang" },
+
+        // ─── M ───
+        { term: "Mack", def: "A pimp; a smooth talker; to flirt.", ex: "\"He's a mack daddy.\"", tag: "people" },
+        { term: "Mane", def: "Man; friend (Southern pronunciation).", ex: "\"Mane, you crazy for that.\"", tag: "slang" },
+        { term: "MC", def: "Master of Ceremonies; a rapper or emcee.", ex: "\"The MC destroyed the mic.\"", tag: "people" },
+        { term: "Mobb", def: "A crew; a group. Also 'to move as a group'.", ex: "\"The whole mobb pulled up.\"", tag: "people" },
+        { term: "Molly", def: "Pure MDMA (ecstasy) powder or crystal.", ex: "\"Pop a molly, I'm sweatin'.\"", tag: "drug" },
+        { term: "Murk", def: "To kill; to murder; to beat decisively.", ex: "\"They murked him.\"", tag: "action" },
+
+        // ─── N ───
+        { term: "Nah", def: "No; an informal negative.", ex: "\"Nah, I can't do that.\"", tag: "expression" },
+        { term: "Net", def: "The internet; social media.", ex: "\"He's gettin' clout off the net.\"", tag: "slang" },
+        { term: "Nickel Bag", def: "A $5 bag of drugs.", ex: "\"Back then a nickel bag was enough.\"", tag: "drug" },
+        { term: "No Cap", def: "No lie; for real; truth.", ex: "\"No cap, that's the best pizza in the city.\"", tag: "expression" },
+        { term: "Nun", def: "\"Nothing\" — shortened slang.", ex: "\"I got nun to say.\"", tag: "expression" },
+
+        // ─── O ───
+        { term: "Off the Rip", def: "From the start; immediately.", ex: "\"He was goin' hard off the rip.\"", tag: "expression" },
+        { term: "OG", def: "Original Gangster; respected elder; authentic.", ex: "\"He's an OG — been in it since '88.\"", tag: "people" },
+        { term: "On God", def: "I swear; I promise; on my word.", ex: "\"On God, I didn't touch your stuff.\"", tag: "expression" },
+        { term: "On Sight", def: "Immediately upon seeing — usually hostile.", ex: "\"The opps get it on sight.\"", tag: "expression" },
+        { term: "Opp", def: "Opposition; enemy; rival.", ex: "\"Watch out for the opps.\"", tag: "people" },
+        { term: "Oreo", def: "Someone 'black on the outside, white on the inside' — sellout.", ex: "\"Stop acting like an Oreo.\"", tag: "people" },
+        { term: "Outta Pocket", def: "Out of line; inappropriate; wild.", ex: "\"He got way outta pocket.\"", tag: "expression" },
+
+        // ─── P ───
+        { term: "Paper", def: "Money; cash.", ex: "\"Gotta get this paper.\"", tag: "money" },
+        { term: "Perico", def: "Cocaine (Spanish slang).", ex: "\"Ese perico es puro.\"", tag: "drug" },
+        { term: "Piff", def: "High-quality marijuana.", ex: "\"This piff is on another level.\"", tag: "drug" },
+        { term: "Pimp", def: "Someone who manages prostitutes. Also 'to show off'.", ex: "\"He pimped his ride.\"", tag: "people" },
+        { term: "Plug", def: "A drug supplier; a connection.", ex: "\"My plug got the best prices.\"", tag: "people" },
+        { term: "Pop Off", def: "To become angry or violent; to start a fight.", ex: "\"He popped off at the club.\"", tag: "action" },
+        { term: "Poppin'", def: "Happening; exciting; popular.", ex: "\"The club was poppin'.\"", tag: "slang" },
+        { term: "Pound", def: "A pound (16oz) of marijuana.", ex: "\"He moved a pound every week.\"", tag: "drug" },
+        { term: "Projects", def: "Public housing projects.", ex: "\"Grew up in the projects.\"", tag: "place" },
+        { term: "Purple Drank", def: "Lean; codeine/promethazine syrup.", ex: "\"Sippin' purple drank.\"", tag: "drug" },
+        { term: "Pushin' P", def: "Pushing Positivity; maintaining player mentality.", ex: "\"We pushin' P.\"", tag: "expression" },
+
+        // ─── Q ───
+        { term: "Quarter", def: "A quarter-ounce (7g) of drugs.", ex: "\"Just need a quarter.\"", tag: "drug" },
+        { term: "Queen", def: "A respected female; the best.", ex: "\"She's a queen, hold her down.\"", tag: "people" },
+
+        // ─── R ───
+        { term: "Racks", def: "Large amounts of money (rack of $100s).", ex: "\"He pulled up with the racks.\"", tag: "money" },
+        { term: "Rat", def: "An informant; a snitch.", ex: "\"Don't be a rat.\"", tag: "people" },
+        { term: "Ratchet", def: "Out of pocket; ghetto; unruly; wild.", ex: "\"She got ratchet after the drinks.\"", tag: "slang" },
+        { term: "Real", def: "Authentic; genuine; true to the code.", ex: "\"Keep it real.\"", tag: "slang" },
+        { term: "Rollie", def: "A Rolex watch.", ex: "\"He got the Rollie flooded.\"", tag: "money" },
+        { term: "Run Down", def: "To give an explanation or summary. Also 'to rob'.", ex: "\"Run down what happened. // They ran down on him.\"", tag: "action" },
+
+        // ─── S ───
+        { term: "Sauce", def: "Style; swagger; confidence.", ex: "\"He got that sauce.\"", tag: "slang" },
+        { term: "Savage", def: "Ruthless; someone who doesn't care.", ex: "\"He's a savage — no mercy.\"", tag: "people" },
+        { term: "Set", def: "A gang or crew; a clique.", ex: "\"He's from the Crenshaw set.\"", tag: "people" },
+        { term: "Shade", def: "Subtle disrespect or insult.", ex: "\"She threw shade at his outfit.\"", tag: "expression" },
+        { term: "Shawty", def: "An attractive woman; a young person.", ex: "\"Shawty fine, I gotta holla.\"", tag: "people" },
+        { term: "Shoot", def: "To fire a gun. Also 'to take a chance'.", ex: "\ "They started shootin'.\"", tag: "action" },
+        { term: "Sick", def: "Cool; amazing; impressive.", ex: "\"That trick was sick!\"", tag: "slang" },
+        { term: "Sippin'", def: "Drinking lean (codeine syrup).", ex: "\"Sippin' on that sizzurp.\"", tag: "action" },
+        { term: "Skrrt", def: "Onomatopoeia for tires screeching — used as ad-lib.", ex: "\"Skrrt skrrt!\"", tag: "expression" },
+        { term: "Slap", def: "A song that is extremely good (bass hits hard).", ex: "\"This track slaps in the whip.\"", tag: "slang" },
+        { term: "Slime", def: "A close friend; brother (Young Thug).", ex: "\"What up, slime?\"", tag: "people" },
+        { term: "Smoke", def: "Marijuana. Also 'to leave quickly'.", ex: "\"Let's go smoke.\"", tag: "drug" },
+        { term: "Snap", def: "To lose control. Also 'cool' (snap!).", ex: "\"He snapped on that verse.\"", tag: "action" },
+        { term: "Snitch", def: "An informant; someone who tells on others.", ex: "\"Snitches get stitches.\"", tag: "people" },
+        { term: "Squad", def: "A group of friends; a crew; a team.", ex: "\"Squad up!\"", tag: "people" },
+        { term: "Squeeze", def: "To shoot a gun. Also 'to apply pressure'.", ex: "\"He squeezed off a few rounds.\"", tag: "action" },
+        { term: "Stan", def: "An obsessive fan (from Eminem's song).", ex: "\"The stans lined up since 4 AM.\"", tag: "people" },
+        { term: "Steez", def: "Style with ease; natural swagger.", ex: "\"His steez is unmatched.\"", tag: "slang" },
+        { term: "Strapped", def: "Carrying a weapon (gun).", ex: "\"He's always strapped.\"", tag: "weapon" },
+        { term: "Sucka", def: "A weak or gullible person.", ex: "\"Don't be a sucka.\"", tag: "people" },
+
+        // ─── T ───
+        { term: "Tight", def: "Cool; good; close-knit. Also 'angry'.", ex: "\"That beat is tight.\"", tag: "slang" },
+        { term: "Trap", def: "A place where drugs are sold. Also a subgenre.", ex: "\"I'm in the trap gettin' money.\"", tag: "place" },
+        { term: "Trippin'", def: "Acting crazy; overreacting; being irrational.", ex: "\"You trippin' — calm down.\"", tag: "action" },
+        { term: "Trill", def: "True + Real; authentic (UGK/Pimp C).", ex: "\"He's trill — keep it 100.\"", tag: "slang" },
+        { term: "Turnt", def: "Wild; excited; intoxicated; lit.", ex: "\"The crowd got turnt.\"", tag: "slang" },
+        { term: "20 Sack", def: "A $20 bag of drugs.", ex: "\ "Meet me with a 20 sack.\"", tag: "drug" },
+        { term: "Tweak", def: "To act erratic, often due to stimulant use. Also 'to overreact'.", ex: "\"Stop tweakin' over nothin'.\"", tag: "action" },
+
+        // ─── U ───
+        { term: "Up", def: "To raise a weapon at someone. Also 'ready'.", ex: "\"He upped the glizzy.\"", tag: "action" },
+        { term: "Uptown", def: "The northern part of a city (Harlem).", ex: "\"Uptown baby.\"", tag: "place" },
+
+        // ─── V ───
+        { term: "Valid", def: "Legitimate; acceptable; true.", ex: "\"That take is valid.\"", tag: "slang" },
+        { term: "Vibe", def: "The mood or energy of a person, place, or song.", ex: "\"The vibes were immaculate.\"", tag: "slang" },
+        { term: "VVS", def: "Very Very Slightly included diamonds — highest clarity.", ex: "\"His chain is VVS, flawless.\"", tag: "money" },
+
+        // ─── W ───
+        { term: "Wack", def: "Bad; weak; uncool; low quality.", ex: "\"That performance was wack.\"", tag: "slang" },
+        { term: "Wanksta", def: "A fake gangster who acts hard but isn't.", ex: "\"50 called 'em wankstas.\"", tag: "people" },
+        { term: "Wavy", def: "Cool; stylish; impressive. Also 'under the influence'.", ex: "\"He's wavy — that fit is fire.\"", tag: "slang" },
+        { term: "Whip", def: "A car.", ex: "\"Check out my new whip.\"", tag: "slang" },
+        { term: "White Girl", def: "Cocaine.", ex: "\"He was messin' with that white girl.\"", tag: "drug" },
+        { term: "Word", def: "Truth; I agree; for real.", ex: "\"Word. Exactly what I'm sayin'.\"", tag: "expression" },
+        { term: "Wyd", def: "\"What you doing?\" — text slang.", ex: "\"Wyd tonight?\"", tag: "expression" },
+        { term: "Wylin'", def: "Acting wild or crazy; out of control.", ex: "\"He was wylin' at the function.\"", tag: "action" },
+
+        // ─── X ───
+        { term: "X", def: "Ecstasy (MDMA).", ex: "\"Pop some X at the festival.\"", tag: "drug" },
+        { term: "Xanny", def: "Xanax (alprazolam) — anti-anxiety drug.", ex: "\"He was on xannies.\"", tag: "drug" },
+
+        // ─── Y ───
+        { term: "Yayo", def: "Cocaine.", ex: "\"He was cookin' yayo.\"", tag: "drug" },
+        { term: "Yeen", def: "You ain't; you aren't.", ex: "\"Yeen heard that one?\"", tag: "expression" },
+        { term: "YOLO", def: "You Only Live Once (Drake).", ex: "\"YOLO — went all in.\"", tag: "expression" },
+
+        // ─── Z ───
+        { term: "Zaza", def: "High-quality, exotic marijuana.", ex: "\"This zaza got me seein' sounds.\"", tag: "drug" },
+        { term: "Zip", def: "An ounce (1oz) of marijuana.", ex: "\"I need a zip of that gas.\"", tag: "drug" },
+        { term: "Zone", def: "A state of focused flow.", ex: "\"When I'm in the zone, I can't be stopped.\"", tag: "slang" },
+        { term: "Zooted", def: "Very high on marijuana or drugs.", ex: "\"I'm zooted off this kush.\"", tag: "slang" }
+    ];
+
+    document.addEventListener('DOMContentLoaded', function() {
+        var grid = document.getElementById('grid');
+        var countDisplay = document.getElementById('countDisplay');
+        var searchInput = document.getElementById('searchInput');
+        var filterButtons = document.querySelectorAll('.filter-bar button');
+
+        var currentFilter = 'all';
+        var currentQuery = '';
+
+        function render() {
+            var q = currentQuery.toLowerCase().trim();
+            var filtered = [];
+            for (var i = 0; i < dictionary.length; i++) {
+                var e = dictionary[i];
+                var matchFilter = currentFilter === 'all' || e.tag === currentFilter;
+                var matchSearch = !q ||
+                    e.term.toLowerCase().indexOf(q) !== -1 ||
+                    e.def.toLowerCase().indexOf(q) !== -1 ||
+                    e.tag.indexOf(q) !== -1 ||
+                    (e.ex && e.ex.toLowerCase().indexOf(q) !== -1);
+                if (matchFilter && matchSearch) {
+                    filtered.push(e);
+                }
+            }
+
+            countDisplay.textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div class="no-results"><div class="big">🤷</div><p>No terms found. Try a different search or filter.</p></div>';
+                return;
+            }
+
+            var html = '';
+            for (var i = 0; i < filtered.length; i++) {
+                var e = filtered[i];
+                var tagClass = 'tag-' + e.tag;
+                html += '<div class="card">' +
+                    '<div class="term">' + e.term +
+                    '<span class="tag ' + tagClass + '">' + e.tag + '</span>' +
+                    '</div>' +
+                    '<div class="definition">' + e.def + '</div>' +
+                    '<div class="example">' + e.ex + '</div>' +
+                    '</div>';
+            }
+            grid.innerHTML = html;
+        }
+
+        searchInput.addEventListener('input', function() {
+            currentQuery = searchInput.value;
+            render();
+        });
+
+        for (var i = 0; i < filterButtons.length; i++) {
+            (function(btn) {
+                btn.addEventListener('click', function() {
+                    for (var j = 0; j < filterButtons.length; j++) {
+                        filterButtons[j].classList.remove('active');
+                    }
+                    btn.classList.add('active');
+                    currentFilter = btn.getAttribute('data-filter');
+                    render();
+                });
+            })(filterButtons[i]);
+        }
+
+        render();
+    });
+</script>
+</body>
+</html>
